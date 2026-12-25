@@ -1,5 +1,6 @@
 //! Velvet73 — a Rhodes Mark I Stage 73 and the Fender Twin Reverb it was
-//! plugged into, modelled from the tine up. The DSP lives in [`dsp`]
+//! plugged into (or a Leslie, or the Suitcase's own amplifier), modelled
+//! from the tine up. The DSP lives in [`dsp`]
 //! (one file per physical stage); this file maps parameters and MIDI.
 
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
@@ -85,6 +86,9 @@ impl Velvet {
         ui.sustain.store(u32::from(state.sustain), Ordering::Relaxed);
         store_f32(&ui.horn, engine.leslie.horn_angle);
         store_f32(&ui.drum, engine.leslie.drum_angle);
+        for (l, c) in ui.lamp.iter().zip(engine.suitcase.cell) {
+            store_f32(l, c);
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 # Velvet73
 
-*A Rhodes Mark I Stage 73 and the Fender Twin Reverb it was plugged into (or the Leslie, on the nights it was), modelled from the tine up.*
+*A Rhodes Mark I Stage 73 and the Fender Twin Reverb it was plugged into (or the Leslie, on the nights it was, or the Suitcase it was born with), modelled from the tine up.*
 
 <a class="bmc" href="https://buymeacoffee.com/jardimsonoro" rel="noopener">
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="217" height="60" loading="lazy">
@@ -12,13 +12,15 @@ AU · VST3 · CLAP · standalone. macOS (Apple Silicon), Windows and Linux (x86_
 
 ## What is it, exactly?
 
-An electric piano that is not a recording of one. There are no samples in here. There are 73 tone generators (88 if you ask), and each of them is simulated the way the service manual describes it: a neoprene-tipped hammer hits a steel tine, the tine and its twisted tone bar ring together as a "tuning fork of unequal legs", and the tip of the tine swings in front of a cone-shaped pickup whose magnetic field is anything but linear. Play softly and you get a sine wave with manners. Play hard and the tip sweeps across the field and you get the bark. Nobody designed the bark. It is a side effect of a pickup, and it became a genre.
+An electric piano that is not a recording of one. There are no samples in here. There are 73 tone generators (88 if you ask), and each of them is computed while you play: a neoprene-tipped hammer hits a tapered steel tine, the tine bends in seven ways at once, and its tip swings across the edge of a magnet whose field is anything but linear. Play softly and you get a sine wave with manners. Play hard and the tip sweeps past the edge and you get the bark. Nobody designed the bark. It is a side effect of a pickup, and it became a genre.
+
+In version 0.5 the whole generator was taken apart and rebuilt, because it sounded like a synthesizer doing an impression. This time it learned from the real thing: 65 notes of a 1977 Stage and a chromatic scale of a Suitcase were measured, partial by partial, and the physics was adjusted until it agreed with them. The old pickup turned out to be the main offender (its upper harmonics were up to 20 dB too eager). The knock in the wood turned out to be missing. The damper turned out to be in too much of a hurry. By the yardstick we used, the plug-in is now about as far from a given Rhodes as another Rhodes is: 6.4 dB against 6.8. It used to be 8.5. The full confession, with tables, is in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md).
 
 The pickups are wired in series and parallel into one inductive harp, which meets the Stage's nameboard: a Volume pot and a control called Bass Boost that, on inspection, cuts bass. Then a cable, and the Vibrato channel of a silverface Twin Reverb: two 7025 stages, the tone stack, a spring tank, an optical tremolo with the temperament of a neon lamp, a 12AT7 phase inverter, four 6L6GCs with negative feedback and a power supply that sags when you lean on it, a 2×12 cabinet and a microphone somebody left in front of it.
 
-Or, on the other nights, a Leslie 147: a horn and a drum spinning in a wooden box, two microphones, and a mod wheel to change your mind with.
+Or, on the other nights, a Leslie 147: a horn and a drum spinning in a wooden box, two microphones, and a mod wheel to change your mind with. Or the Suitcase's own amplifier: a transistor preamp, two twelves a side, and a stereo vibrato made of two light bulbs taking turns.
 
-Every number has a source: the Rhodes Service Manual, five Rhodes and Fender patents, a 1977 patent by Seth Lover with magnetometer curves of the pickup, and laser-vibrometer measurements of real tines (Gabrielli et al., 2020). What is measured and what is a design decision is written down in [docs/CIRCUIT.md](docs/CIRCUIT.md).
+Every number has a source: the Rhodes Service Manual, five Rhodes and Fender patents, laser-vibrometer measurements of real tines (Gabrielli et al., 2020), and recordings of three real pianos. What is measured and what is a design decision is written down in [docs/CIRCUIT.md](docs/CIRCUIT.md).
 
 ## Installing
 
@@ -35,11 +37,12 @@ In Ableton Live it appears under Plug-ins → Jardim Sonoro → Velvet73. There 
 1. Load it. You get **Factory**: a 1975 Stage fresh off the regulation bench, into a Twin on 4.
 2. Play a chord softly. That is the bell.
 3. Play the same chord as if you meant it. That is the bark. If it barks too early or too late for your keyboard, move **Touch**.
-4. Hold the sustain pedal (CC 64) and play. Every free tine catches a little of each blow, the way the manual says it should.
+4. Hold the sustain pedal (CC 64) and play something loud and low. When a key lands on its bed the whole piano jumps, and the free tines answer.
 5. Turn **Voicing** towards Bell and listen to the octave appear over the note. Turn it towards Deep and it becomes a sine with good posture.
 6. Switch the Twin to **DI**. That is the piano with no amplifier, straight into the desk. Switch back.
 7. Raise **Intensity**. The Twin's "Vibrato" is a tremolo. Fender called it vibrato, and the vibrato on their guitars a tremolo. It has never been fixed.
 8. Switch the amp to **Leslie** and push the mod wheel up. The horn is at speed in about a second. The drum takes five. That disagreement is most of the charm.
+9. Switch it to **Suitcase** and raise **Intensity**. Left lamp, right lamp. Put headphones on for this one.
 
 ## The panel, explained
 
@@ -47,8 +50,8 @@ In Ableton Live it appears under Plug-ins → Jardim Sonoro → Velvet73. There 
 
 | Control | What it does |
 |---|---|
-| Voicing | Height of the tine tip against the pickup's axis. On the axis (Bell), the octave dominates. Slightly above (Factory), the richest tone. Well off (Deep), mostly the fundamental. |
-| Pickup | Gap between tine and pickup, 0.5 to 3.2 mm, from F3 up. Closer is louder and barks sooner. Below F3 the pickups sit progressively closer, the way a technician evens out the level by ear, because a bass tine moves slowly. |
+| Voicing | Height of the tine tip against the pickup's edge. On the edge (Bell), the octave dominates. Slightly above (Factory), the richest tone. Well off (Deep), mostly the fundamental. |
+| Pickup | Gap between tine and pickup. Closer is louder and barks sooner. The bass pickups sit closer than the rest, and a tine that sits high gets its pickup moved in, the way a technician evens out the level by ear. |
 | Hammer | Hardness of the neoprene tips against the factory grading (30 to 90 durometer from bass to treble). |
 | Touch | How much of your key velocity reaches the hammers. Lower keeps the bark for the loud notes. |
 | Condition | Regulated, Studio, Gigged, Road worn. Tuning drift, uneven voicing, tired tines, worn dampers. The same piano every time you open it, just older. |
@@ -76,7 +79,7 @@ In Ableton Live it appears under Plug-ins → Jardim Sonoro → Velvet73. There 
 | Mic | Microphone position, from the dust cap (brighter) to the cone edge (darker). |
 | Noise | Hum and hiss as built (100%). Zero, if you must. |
 | Output | Final level. |
-| Twin / Line / DI / Leslie | Cabinet and mic, the amp's speaker tap without the cabinet, no amp at all, or the Leslie instead of the Twin. |
+| Twin / Line / DI / Leslie / Suitcase | Cabinet and mic, the amp's speaker tap without the cabinet, no amp at all, or one of the other two amplifiers. |
 | Bright | The 120 pF bright cap. Most audible with the Volume low, as on the amp. |
 
 **Leslie 147** (blue, when the amp is set to Leslie): the rotary speaker instead of the Twin, in stereo.
@@ -91,7 +94,18 @@ In Ableton Live it appears under Plug-ins → Jardim Sonoro → Velvet73. There 
 
 ![Velvet73 into the Leslie](docs/screenshot-leslie.png)
 
-The horn and the drum, seen from above, turn in the panel at the speed they are really turning. The pitch wobble is not an LFO: the horn's mouth really travels towards and away from each microphone, and so do its reflections off the cabinet walls, each with its own Doppler shift.
+**Suitcase** (blue, when the amp is set to Suitcase): the piano's own 80 W amplifier and speakers, in stereo. It takes the harp before the nameboard, so the Stage panel's Volume and Bass Boost are out of the circuit, as they are on a Suitcase, which has neither.
+
+| Control | What it does |
+|---|---|
+| Volume, Bass, Treble | The transistor preamp. It stays clean longer than the Twin and is less charming about it when it stops. |
+| Speed, Intensity | The stereo vibrato, which is a pan. Each side comes on in ten milliseconds and fades over a hundred, because that is how light bulbs and photocells behave (measured on a real one). At Intensity 1 it is off. |
+| Mic | As on the Twin, one microphone per side. |
+| Noise, Output | As on the Twin. |
+
+![Velvet73 as a Suitcase](docs/screenshot-suitcase.png)
+
+The two lamps in the panel are the two lamps in the circuit. As for the Leslie: the horn and the drum, seen from above, turn in the panel at the speed they are really turning. The pitch wobble is not an LFO: the horn's mouth really travels towards and away from each microphone, and so do its reflections off the cabinet walls, each with its own Doppler shift.
 
 MIDI CC 120 (All Sound Off) silences everything at once. The **Pedal** lamp shows CC 64. The **harp** display shows each tine swinging; the glow is how far its tip moves.
 
@@ -103,6 +117,7 @@ They live inside the plug-in (the selector at the top), not in your DAW's browse
 |---|---|
 | Stage | Factory, Bark, Bell, Deep Ballad |
 | Twin | Vibrato Channel, Pushed Twin, Spring Wash |
+| Suitcase | Suitcase 73, Slow Pan, Fusion |
 | Leslie | Chorale, Gospel Grit |
 | Studio | DI Console, Modded Stage, Twin Line Out |
 | Worn | Road Worn, Stage 88 |
@@ -116,6 +131,7 @@ Changing preset resets the tines, so nothing from the last piano keeps ringing i
 - **The record that was mixed through the desk:** DI Console, Bass Boost at 70%.
 - **The piano in the rehearsal room nobody has serviced since 1983:** Road Worn, Noise 130%.
 - **Glass:** Bell, Hammer above Factory, Bright on.
+- **Slow song, 1974:** Slow Pan, sustain pedal down, left hand in tenths.
 - **Sunday morning:** Chorale, sustain pedal down, mod wheel up for the last chorus.
 
 ## Questions occasionally asked
@@ -124,7 +140,9 @@ Changing preset resets the tines, so nothing from the last piano keeps ringing i
 
 **Is there AI in it?** No. There is physics, a few circuits and some patience.
 
-**Why is the output mono?** Because the Twin is mono. Switch to the Leslie and it is stereo: two microphones, one horn. The Suitcase's stereo autopan is next.
+**Why is the output mono?** Because the Twin is mono. Switch to the Leslie or the Suitcase and it is stereo.
+
+**You measured recordings. Is that sampling?** No. The recordings told us where the harmonics are, how fast they fade and how the damper lands. None of that audio is in the plug-in or in this repository.
 
 **It distorts too early.** Lower Touch, raise Pickup a little, or turn the Twin down. A real Stage into a Twin on 7 also distorts early.
 
@@ -132,9 +150,8 @@ Changing preset resets the tines, so nothing from the last piano keeps ringing i
 
 ## Roadmap
 
-- Suitcase 73: Peterson and 100 W preamps, stereo vibrato, 4×12
-- Mechanical noise (keys, dampers), double strikes, tines touching the pickup
-- Lower CPU with pedalled chords (SIMD across tines)
+- The 100 W (Janus) Suitcase preamp, and its speakers measured instead of deduced
+- Double strikes, and tines touching the pickup
 
 Found something that sounds wrong? Open an issue with the preset, the register and how hard you played. Pull requests are welcome.
 
@@ -145,7 +162,11 @@ cargo test --release --lib
 cargo truce install --au2 --user     # or --vst3 / --clap
 ```
 
-Rust, [truce](https://crates.io/crates/truce) and egui. The engineering record is in [docs/CIRCUIT.md](docs/CIRCUIT.md), the research in [docs/RESEARCH.md](docs/RESEARCH.md) and the pickup analysis in [docs/PICKUP_ANALYSIS.md](docs/PICKUP_ANALYSIS.md).
+Rust, [truce](https://crates.io/crates/truce) and egui. The engineering record is in [docs/CIRCUIT.md](docs/CIRCUIT.md), the measurements in [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md), the research in [docs/RESEARCH.md](docs/RESEARCH.md) and the pickup analysis in [docs/PICKUP_ANALYSIS.md](docs/PICKUP_ANALYSIS.md).
+
+## Thanks
+
+To the people who recorded their pianos properly and let others study them: J. Learman ([jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), CC BY 4.0), Matt Blostein, and the RWC Music Database (AIST). They have no part in this plug-in beyond having been listened to very carefully.
 
 ## Licence
 

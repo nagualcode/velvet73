@@ -1,0 +1,32 @@
+uuid = "34b6ab6f-0c03-5997-9cc9-57ef116fccf3"
+name = "Slow Pan"
+category = "Suitcase"
+author = "Jardim Sonoro"
+comment = "Left lamp, right lamp. The vibrato of every slow song of 1974."
+
+[params]
+voicing = 0.45
+gap = 2.0
+hammer = 1.0
+touch = 0.5
+condition = 0.15
+a4 = 440.0
+stretch = 1
+keys = 0
+stage_volume = 1.0
+bass_boost = 0.8
+harp = 0.5
+cable = 5.0
+board = 0
+amp = 4
+amp_volume = 4.0
+treble = 5.8
+middle = 4.5
+bass = 5.5
+bright = 0
+reverb = 1.0
+speed = 4.4
+intensity = 7.0
+mic = 0.3
+noise = 1.0
+output = 2.0

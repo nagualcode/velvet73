@@ -90,15 +90,15 @@ impl Tremolo {
         if self.phase >= 1.0 {
             self.phase -= 1.0;
         }
+        if intensity <= 0.0 {
+            return 1.0;
+        }
         let s = (std::f64::consts::TAU * self.phase).sin() as f32;
         // The oscillator itself is not a clean sine: soft-clipped.
         let s = 1.4 * s / (1.0 + 0.4 * s.abs());
         let light = ((s - 0.25) / 0.75).clamp(0.0, 1.0);
         let k = if light > self.ldr { 1.0 / (0.006 * self.fs) } else { 1.0 / (0.07 * self.fs) };
         self.ldr += (light - self.ldr) * k;
-        if intensity <= 0.0 {
-            return 1.0;
-        }
         // LDR from 5 MΩ dark to ~4 kΩ lit (log), in series with the
         // Intensity pot, shunting a ~100 kΩ source.
         let r_ldr = 5e6f32 * (4e3f32 / 5e6).powf(self.ldr);
@@ -281,7 +281,7 @@ impl Twin {
         let k = self.knobs.expect("knobs");
         // Grid noise of the first 7025 plus the 34 kΩ input resistors:
         // ~2.5 µV rms over the audio band.
-        let hiss = if noise > 0.0 { self.noise.gauss() * 1.2e-5 * noise } else { 0.0 };
+        let hiss = if noise > 0.0 { self.noise.hiss() * 1.2e-5 * noise } else { 0.0 };
         let a = self.v2a.run(self.in_hp.run(vin) + hiss);
         let w = self.ts.net.run(f64::from(a)) as f32;
         let b = self.c_hp.run(self.v2b.run(w));

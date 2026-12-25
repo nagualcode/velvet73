@@ -1,0 +1,32 @@
+uuid = "6b4837a9-4f05-5227-88c1-5ba50f006b19"
+name = "Fusion"
+category = "Suitcase"
+author = "Jardim Sonoro"
+comment = "Vibrato on and quick, tines close to the edge, treble up: solos carry."
+
+[params]
+voicing = 0.38
+gap = 1.8
+hammer = 1.2
+touch = 0.5
+condition = 0.15
+a4 = 440.0
+stretch = 1
+keys = 0
+stage_volume = 1.0
+bass_boost = 0.8
+harp = 0.5
+cable = 5.0
+board = 0
+amp = 4
+amp_volume = 4.0
+treble = 6.6
+middle = 4.5
+bass = 5.0
+bright = 0
+reverb = 1.0
+speed = 6.4
+intensity = 8.2
+mic = 0.2
+noise = 1.0
+output = 2.0

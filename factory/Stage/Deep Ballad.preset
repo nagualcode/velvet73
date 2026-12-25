@@ -29,4 +29,4 @@ speed = 4.5
 intensity = 1.0
 mic = 0.55
 noise = 1.0
-output = 6.0
+output = 3.0

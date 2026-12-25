@@ -90,3 +90,13 @@ O caso "no eixo" real nunca é perfeito: os ímpares que Shear mediu (H1 −19) 
    - Resíduo de alinhamento.
 3. **Amplitude da ponta do tine** em mm, vinda do modelo modal (calibração: ~3 mm em C3 estacionário).
 4. A 2ª polarização e o arco da ponta ficam como próximos refinamentos.
+
+## 7. Revisão na v0.5: a cunha venceu
+
+As seções 2 a 6 usaram o cone da patente de 1977 e os espectros de Shear em uma nota. Na v0.5 a curva foi lida de volta de 65 gravações de um Stage 1977 e conferida num Suitcase: com o balanço senoidal, os harmônicos de cada instante dão a curva Φ(altura).
+
+- A cunha com a aresta atravessada ao balanço (meia-largura 0,3 mm) explica H2–H12 com erro mediano de 0,1–0,5 dB nas notas médias e agudas; o cone dá H3 a H7 de 7 a 20 dB altos demais no mesmo H2.
+- Isso contradiz a linha "o formato de cunha ajusta pior que o cone" da seção 2, que vinha das curvas da sonda, não do som. O desenho da patente mostra um corte; o corte de uma cunha e o de um cone são iguais.
+- O tine deixou de ser um ponto: é uma haste de ferro que se imanta e devolve fluxo ao polo, resolvida junto com ele (`tools/pickup_bem.py`).
+
+Números em [MEASUREMENTS.md](MEASUREMENTS.md).

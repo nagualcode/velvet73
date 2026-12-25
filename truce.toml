@@ -11,9 +11,10 @@ crate = "velvet73"
 category = "instrument"
 description = """
 A Rhodes Mark I Stage 73 and the Fender Twin Reverb it was plugged into, \
-modelled from the tine up: hammers, asymmetric tuning forks, the cone-tipped \
-pickups and their bark, the inductive harp, the Volume and Bass Boost on the \
-nameboard, and the Twin's Vibrato channel with spring reverb and tremolo.
+modelled from the tine up: hammers, tines, the edge of the pickups and their \
+bark, the knock in the wood, the inductive harp, the Volume and Bass Boost on the \
+nameboard, the Twin's Vibrato channel with spring reverb and tremolo, a Leslie \
+147, and the Suitcase's own amplifier with its stereo vibrato.
 """
 fourcc = "Vlv7"
 au3_subtype = "Vlv3"

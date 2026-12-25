@@ -34,6 +34,8 @@ pub enum AmpP {
     Di,
     #[name = "Leslie"]
     Leslie,
+    #[name = "Suitcase"]
+    Suitcase,
 }
 
 #[derive(ParamEnum)]
@@ -43,7 +45,7 @@ pub enum RotorP {
     Stop,
 }
 
-const AMPS: [AmpMode; 4] = [AmpMode::Twin, AmpMode::TwinLine, AmpMode::Di, AmpMode::Leslie];
+const AMPS: [AmpMode; 5] = [AmpMode::Twin, AmpMode::TwinLine, AmpMode::Di, AmpMode::Leslie, AmpMode::Suitcase];
 const ROTORS: [Rotor; 3] = [Rotor::Slow, Rotor::Fast, Rotor::Stop];
 
 #[derive(Params)]
@@ -221,7 +223,7 @@ impl VelvetParams {
             harp_h: self.harp.value(),
             cable_m: self.cable.value(),
             board: [Board::Original, Board::Modded, Board::Direct][self.board.value().to_index().min(2)],
-            amp: AMPS[self.amp.value().to_index().min(3)],
+            amp: AMPS[self.amp.value().to_index().min(4)],
             knobs: AmpKnobs {
                 volume: dial(self.amp_volume.value()),
                 treble: dial(self.treble.value()),
@@ -264,7 +266,7 @@ pub fn set_named(c: &mut Controls, key: &str, v: f64) -> bool {
         "harp" => c.harp_h = f,
         "cable" => c.cable_m = f,
         "board" => c.board = [Board::Original, Board::Modded, Board::Direct][idx.min(2)],
-        "amp" => c.amp = AMPS[idx.min(3)],
+        "amp" => c.amp = AMPS[idx.min(4)],
         "rotor" => c.leslie.rotor = ROTORS[idx.min(2)],
         "leslie_drive" => c.leslie.drive = dial(f),
         "leslie_balance" => c.leslie.balance = f,
@@ -318,6 +320,8 @@ pub struct UiShared {
     pub horn: AtomicU32,
     pub drum: AtomicU32,
     pub rotor: AtomicU32,
+    /// The Suitcase's two photocells, dark to lit.
+    pub lamp: [AtomicU32; 2],
     /// Bumped by the editor when it loads a preset: voices reset.
     pub preset_epoch: AtomicU32,
 }
@@ -330,6 +334,7 @@ impl Default for UiShared {
             horn: AtomicU32::new(0),
             drum: AtomicU32::new(0),
             rotor: AtomicU32::new(0),
+            lamp: std::array::from_fn(|_| AtomicU32::new(0)),
             preset_epoch: AtomicU32::new(0),
         }
     }

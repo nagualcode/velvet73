@@ -5,6 +5,22 @@ use crate::params::VelvetParamsParamId as P;
 use std::time::Duration;
 use truce_test::{InputSource, assert_no_audio_alloc, assertions, driver};
 
+// With `--features rt-paranoid` this allocator counts what the audio thread
+// asks for; without it the allocation test below proves nothing.
+truce::enable_rt_paranoid!();
+
+/// The alarm itself: it must be connected, and it must ring.
+#[cfg(feature = "rt-paranoid")]
+#[test]
+fn the_allocation_alarm_rings() {
+    assert!(truce_core::rt::is_active(), "the checking allocator is not installed");
+    let ((), n) = truce_core::rt::audit(|| {
+        let _audio = truce_core::rt::RtSection::enter();
+        std::hint::black_box(vec![0u8; 64]);
+    });
+    assert!(n > 0, "an allocation on the audio thread went unnoticed");
+}
+
 #[test]
 fn info_and_buses_are_valid() {
     truce_test::assert_valid_info::<Plugin>();
@@ -35,6 +51,7 @@ fn screenshots() {
     ui.sustain.store(1, Ordering::Relaxed);
     std::fs::create_dir_all("docs").unwrap();
     let mut editor = Velvet::editor(params.clone());
+    editor.set_scale_factor(2.0);
     if let Some((px, w, h)) = editor.screenshot(params.clone()) {
         truce_test::save_png(std::path::Path::new("docs/screenshot.png"), &px, w, h);
     }
@@ -45,8 +62,23 @@ fn screenshots() {
     store_f32(&ui.drum, 0.7);
     ui.rotor.store(1, Ordering::Relaxed);
     let mut editor = Velvet::editor(params.clone());
+    editor.set_scale_factor(2.0);
     if let Some((px, w, h)) = editor.screenshot(params.clone()) {
         truce_test::save_png(std::path::Path::new("docs/screenshot-leslie.png"), &px, w, h);
+    }
+    // And on its own legs, the left lamp just gone out.
+    let preset = crate::presets::library().iter().find(|p| p.name == "Slow Pan").unwrap();
+    for (k, v) in &preset.values {
+        if let Some(id) = crate::ui::key_id(k) {
+            params.set_plain(id.into(), *v);
+        }
+    }
+    store_f32(&ui.lamp[0], 0.25);
+    store_f32(&ui.lamp[1], 1.0);
+    let mut editor = Velvet::editor(params.clone());
+    editor.set_scale_factor(2.0);
+    if let Some((px, w, h)) = editor.screenshot(params.clone()) {
+        truce_test::save_png(std::path::Path::new("docs/screenshot-suitcase.png"), &px, w, h);
     }
 }
 
@@ -152,7 +184,7 @@ fn panic_silences_everything_at_once() {
 fn process_is_allocation_free() {
     assert_no_audio_alloc(|| {
         driver!(Plugin)
-            .duration(Duration::from_millis(150))
+            .duration(Duration::from_millis(200))
             .script(|s| {
                 s.cc(64, 1.0);
                 s.note_on(60, 0.9);
@@ -174,6 +206,12 @@ fn process_is_allocation_free() {
                 s.note_on(64, 0.8);
                 s.set_param(P::LeslieWidth, 0.2);
                 s.wait_ms(20);
+                s.set_param(P::Amp, 4.0); // the Suitcase
+                s.set_param(P::Speed, 8.0);
+                s.set_param(P::Intensity, 9.0);
+                s.note_on(43, 1.0);
+                s.wait_ms(20);
+                s.cc(120, 0.0);
             })
             .run()
     });
@@ -205,6 +243,131 @@ fn the_leslie_is_stereo_and_follows_the_wheel() {
     assert!(diff > 0.01 * tot, "left and right are the same: {diff} vs {tot}");
     let peak = l.iter().chain(rr).fold(0.0f32, |m, x| m.max(x.abs()));
     assert!(peak < 1.0, "peak {peak}");
+}
+
+/// The Suitcase: stereo only through its vibrato and its two sets of
+/// cones, and the two sides take turns being the louder one.
+#[test]
+fn the_suitcase_pans() {
+    let fs = 48_000.0;
+    let mut c = Controls { amp: crate::dsp::engine::AmpMode::Suitcase, noise: 0.0, ..Controls::default() };
+    c.knobs.speed = 0.55; // about 3.5 Hz
+    c.knobs.intensity = 0.8;
+    let mut e = Engine::new(fs, SERIAL);
+    for n in [45u8, 57, 60, 64] {
+        e.note_on(n, 0.7, &c);
+    }
+    let n = 96_000;
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    e.process_stereo(&c, &mut l, &mut r);
+    let mut turns = 0;
+    let mut last = 0i32;
+    for k in 0..n / 960 {
+        let (a, b) = (rms(&l[k * 960..(k + 1) * 960]), rms(&r[k * 960..(k + 1) * 960]));
+        let side = if a > 1.5 * b { 1 } else if b > 1.5 * a { -1 } else { 0 };
+        if side != 0 && side != last {
+            turns += 1;
+            last = side;
+        }
+    }
+    assert!((10..=16).contains(&turns), "{turns} turns in two seconds");
+    c.knobs.intensity = 0.0;
+    e.process_stereo(&c, &mut l, &mut r);
+    let (a, b) = (rms(&l[48_000..]), rms(&r[48_000..]));
+    assert!((a / b - 1.0).abs() < 0.3, "off, the sides should match: {a} {b}");
+}
+
+/// The host's block size is not part of the sound.
+#[test]
+fn any_block_size_sounds_the_same() {
+    let run = |block: usize| {
+        let c = Controls { noise: 0.0, ..Controls::default() };
+        let mut e = Engine::new(48_000.0, SERIAL);
+        e.sustain(true);
+        let mut out = vec![0.0f32; 24_000];
+        for (k, n) in [(0usize, 40u8), (6_000, 52), (9_000, 55), (12_000, 64)] {
+            let end = [6_000, 9_000, 12_000, 24_000][[0usize, 6_000, 9_000, 12_000].iter().position(|x| *x == k).unwrap()];
+            e.note_on(n, 0.8, &c);
+            for b in out[k..end].chunks_mut(block) {
+                e.process(&c, b);
+            }
+        }
+        out
+    };
+    let (a, b) = (run(256), run(37));
+    let d: Vec<f32> = a.iter().zip(&b).map(|(x, y)| x - y).collect();
+    let db = 20.0 * (rms(&d) / rms(&a)).max(1e-9).log10();
+    assert!(db < -80.0, "blocks of 37 and 256 differ by {db:.0} dB");
+}
+
+/// Partials of a note against its fundamental, dB, 0.15 s in.
+fn partials(x: &[f32], fs: f64, f0: f64, n: usize) -> Vec<f64> {
+    let from = (0.15 * fs) as usize;
+    let len = 16_384;
+    let seg = &x[from..from + len];
+    let mag = |f: f64| {
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for (k, v) in seg.iter().enumerate() {
+            let w = 0.5 - 0.5 * (std::f64::consts::TAU * k as f64 / len as f64).cos();
+            let ph = std::f64::consts::TAU * f * k as f64 / fs;
+            re += w * f64::from(*v) * ph.cos();
+            im += w * f64::from(*v) * ph.sin();
+        }
+        (re * re + im * im).sqrt()
+    };
+    let one = mag(f0);
+    (1..=n).map(|h| 20.0 * (mag(h as f64 * f0) / one).log10()).collect()
+}
+
+/// D4 on the sampled 1977 Stage, as its bark grows: partials 2 to 5 against
+/// the fundamental. The piano off the regulation bench (no key straying)
+/// has to pass through the same points [MEASURED, docs/MEASUREMENTS.md].
+#[test]
+fn bark_grows_as_on_the_real_one() {
+    use crate::dsp::keys::{Regulation, Unit};
+    use crate::dsp::voice::Voice;
+    let fs = 96_000.0;
+    let real = [[-23.0, -36.0, -60.0], [-17.0, -24.0, -42.0], [-11.0, -15.0, -30.0], [-3.0, -6.0, -25.0]];
+    let reg = Regulation { voicing: 0.45, gap_mm: 2.0, hammer: 1.0, condition: 0.0, a4: 440.0, stretch: false };
+    let km = Unit::flat().model(62 - 20, &reg, fs);
+    let mut curves = Vec::new();
+    for k in 0..40 {
+        let mut v = Voice::new(km, 1, fs);
+        v.set_damper(false);
+        v.strike(0.15 * 1.09f32.powi(k));
+        let mut out = vec![0.0f32; 32_768];
+        for b in out.chunks_mut(64) {
+            v.process(b);
+        }
+        curves.push(partials(&out, fs, km.f0, 4));
+    }
+    for r in real {
+        let c = curves.iter().min_by(|a, b| (a[1] - r[0]).abs().total_cmp(&(b[1] - r[0]).abs())).unwrap();
+        assert!((c[1] - r[0]).abs() < 1.5, "H2 {} never reached", r[0]);
+        assert!((c[2] - r[1]).abs() < 5.0, "at H2 {}: H3 {:.0}, real {}", r[0], c[2], r[1]);
+        assert!((c[3] - r[2]).abs() < 9.0, "at H2 {}: H4 {:.0}, real {}", r[0], c[3], r[2]);
+    }
+}
+
+/// The felt lands softly and grips over a few hundredths of a second: the
+/// note is 15 dB down within 80 ms of the key coming up, and still audible
+/// at 20 [MEASURED].
+#[test]
+fn the_damper_takes_its_time() {
+    let fs = 48_000.0;
+    let c = Controls { amp: crate::dsp::engine::AmpMode::Di, noise: 0.0, ..Controls::default() };
+    for note in [50u8, 62, 74] {
+        let mut e = Engine::new(fs, SERIAL);
+        e.note_on(note, 0.7, &c);
+        let mut out = vec![0.0f32; 24_000];
+        e.process(&c, &mut out);
+        let before = rms(&out[20_000..]);
+        e.note_off(note, &c);
+        e.process(&c, &mut out);
+        let at = |ms: usize| 20.0 * (rms(&out[ms * 48..(ms + 10) * 48]) / before).log10();
+        assert!(at(5) > -12.0, "note {note} cut dead: {:.0} dB at 10 ms", at(5));
+        assert!(at(80) < -15.0, "note {note} not damped: {:.0} dB at 85 ms", at(80));
+    }
 }
 
 #[test]
@@ -316,36 +479,37 @@ fn harder_playing_barks() {
     assert!(hard > soft + 10.0, "2nd harmonic re fundamental: pp {soft:.1} dB, ff {hard:.1} dB");
 }
 
-/// A key held down (damper lifted, no pedal) catches the blow of another
-/// key through the harp rail; a key at rest does not.
+/// A key held down (damper lifted, no pedal) catches the jump of the piano
+/// when another key lands hard; a key at rest does not stay ringing.
 #[test]
-fn a_held_key_catches_the_rail() {
+fn a_held_key_catches_the_landing() {
     let c = Controls::default();
     let fs = 48_000.0;
     let run = |hold: bool, strike: bool| -> f32 {
         let mut out = vec![0.0f32; 256];
         let mut e = Engine::new(fs, SERIAL);
         if hold {
-            // F5 pressed softly and held while it rings down.
-            e.note_on(77, 0.02, &c);
+            // G#2 (104 Hz) pressed softly and held while it rings down.
+            e.note_on(44, 0.02, &c);
             for _ in 0..(fs as usize * 4 / 256) {
                 e.process(&c, &mut out);
             }
         }
         if strike {
-            e.note_on(65, 1.0, &c); // F4, hard
+            e.note_on(53, 1.0, &c); // F3, hard
         }
         for _ in 0..40 {
             e.process(&c, &mut out);
         }
-        e.tip_mm(77)
+        e.tip_mm(44)
     };
     let held = (run(true, true) - run(true, false)).abs();
     let rest = run(false, true);
-    eprintln!("F5 tip change from an F4 blow: held {held:.4} mm (of {:.4}), at rest {rest:.6} mm", run(true, false));
-    assert!(held > 1e-3, "held key did not ring: {held}");
-    assert!(rest < 1e-6, "damped key rang: {rest}");
+    eprintln!("G#2 tip change from an F3 blow: held {held:.4} mm (of {:.4}), at rest {rest:.6} mm", run(true, false));
+    assert!(held > 1e-2, "held key did not ring: {held}");
+    assert!(rest < 1e-4, "damped key rang: {rest}");
 }
+
 /// Tip excursion and pickup gap across the register (analysis).
 #[test]
 #[ignore]

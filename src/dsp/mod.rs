@@ -6,12 +6,15 @@
 //! Vibrato channel (7025 stages, TMB stack, spring reverb, optical
 //! tremolo, 12AT7 phase inverter, 4×6L6GC with feedback and sag) →
 //! 2×12 open-back cabinet and a close microphone; or a Leslie 147 (combo
-//! preamp, 40 W amp, rotating horn and drum, two microphones).
+//! preamp, 40 W amp, rotating horn and drum, two microphones); or the
+//! Suitcase's own preamp, stereo vibrato and speakers.
 
 pub mod amp;
 pub mod cab;
 pub mod engine;
+pub mod halo;
 pub mod keys;
+pub mod knock;
 pub mod leslie;
 pub mod mna;
 pub mod pickup;
@@ -19,6 +22,8 @@ pub mod pickup_table;
 pub mod resample;
 pub mod reverb;
 pub mod stage;
+pub mod suitcase;
+pub mod tine_table;
 pub mod triode;
 pub mod voice;
 
@@ -62,6 +67,14 @@ impl Rng {
     pub fn gauss(&mut self) -> f32 {
         let s = self.uni() + self.uni() + self.uni() + self.uni();
         (s - 2.0) * 1.732_050_8
+    }
+}
+
+impl Rng {
+    /// Unit variance, two draws (hiss: nobody hears its shape).
+    #[inline]
+    pub fn hiss(&mut self) -> f32 {
+        (self.uni() + self.uni() - 1.0) * 2.449_489_8
     }
 }
 

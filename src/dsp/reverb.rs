@@ -6,8 +6,13 @@
 //! the recovery stage. After Välimäki, Parker & Abel (2010), parameters
 //! chosen by ear-free physics: transit time, decay, and the ~4 kHz
 //! dispersion corner [DESIGN].
+//!
+//! Nothing in a tank lives above 5 kHz, so it turns at half the amplifier's
+//! rate. And no spring hangs still: its length wanders by a thousandth with
+//! every breath of the cabinet, which keeps the echoes from freezing into a
+//! pitch.
 
-use super::{HighPass, LowPass};
+use super::{HighPass, LowPass, Rng};
 
 const N_AP: usize = 40;
 
@@ -24,6 +29,14 @@ struct Spring {
     fb: f32,
     damp: LowPass,
     last: f32,
+    /// Slack: samples the end of the line has wandered, where it is going,
+    /// and its rate.
+    slack: f32,
+    aim: f32,
+    ease: f32,
+    luck: Rng,
+    count: u32,
+    every: u32,
 }
 
 impl Spring {
@@ -42,6 +55,12 @@ impl Spring {
             fb: 10f64.powf(-3.0 * loop_s / t60) as f32,
             damp: LowPass::new(4200.0, fs),
             last: 0.0,
+            slack: 1.0,
+            aim: 1.0,
+            ease: (1.0 / (0.08 * fs)) as f32,
+            luck: Rng::new(k as u32 ^ (len as u32) << 8),
+            count: 0,
+            every: (0.11 * fs) as u32,
         }
     }
     #[inline]
@@ -58,9 +77,20 @@ impl Spring {
             s = a * w + wk;
         }
         self.pos = if pos + 1 == k { 0 } else { pos + 1 };
-        let out = self.delay[self.dpos];
+        // The oldest sample but for the slack (0..2 samples, a slow wander).
+        self.count += 1;
+        if self.count >= self.every {
+            self.count = 0;
+            self.aim = 2.0 * self.luck.uni();
+        }
+        self.slack += (self.aim - self.slack) * self.ease;
+        let n = self.delay.len();
+        let at = |i: usize| self.delay[if self.dpos + i >= n { self.dpos + i - n } else { self.dpos + i }];
+        let i = self.slack as usize;
+        let t = self.slack - i as f32;
+        let out = at(i) + t * (at(i + 1) - at(i));
         self.delay[self.dpos] = s;
-        self.dpos = if self.dpos + 1 == self.delay.len() { 0 } else { self.dpos + 1 };
+        self.dpos = if self.dpos + 1 == n { 0 } else { self.dpos + 1 };
         self.last = out;
         out
     }
@@ -69,6 +99,9 @@ impl Spring {
         self.delay.fill(0.0);
         self.damp.clear();
         self.last = 0.0;
+        self.slack = 1.0;
+        self.aim = 1.0;
+        self.count = 0;
     }
 }
 
@@ -79,10 +112,16 @@ pub struct Tank {
     ret_hp: HighPass,
     ret_lp: LowPass,
     pub energy: f32,
+    /// Half rate: the sample held back, and the way from the last result
+    /// to the next.
+    held: Option<f32>,
+    from: f32,
+    to: f32,
 }
 
 impl Tank {
     pub fn new(fs: f64) -> Self {
+        let fs = fs * 0.5;
         Self {
             // 500 pF into the driver's 1 MΩ grid leak.
             send_hp: HighPass::new(318.0, fs),
@@ -91,6 +130,9 @@ impl Tank {
             ret_hp: HighPass::new(120.0, fs),
             ret_lp: LowPass::new(5200.0, fs),
             energy: 0.0,
+            held: None,
+            from: 0.0,
+            to: 0.0,
         }
     }
 
@@ -98,6 +140,17 @@ impl Tank {
     /// Returns the recovered reverb, scaled to the same order of level.
     #[inline]
     pub fn run(&mut self, x: f32) -> f32 {
+        if let Some(h) = self.held.take() {
+            self.from = self.to;
+            self.to = self.turn(0.5 * (h + x));
+            0.5 * (self.from + self.to)
+        } else {
+            self.held = Some(x);
+            self.to
+        }
+    }
+
+    fn turn(&mut self, x: f32) -> f32 {
         // Driver: 12AT7 paralleled into the tank transformer; the iron and
         // the tube flatten loud sends (the famous splash).
         let s = self.send_hp.run(x) * (1.0 / 30.0);
@@ -118,5 +171,8 @@ impl Tank {
         self.ret_hp.clear();
         self.ret_lp.clear();
         self.energy = 0.0;
+        self.held = None;
+        self.from = 0.0;
+        self.to = 0.0;
     }
 }

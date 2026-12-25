@@ -93,11 +93,29 @@ jobs:
 
       - name: Run tests
         shell: bash
-        run: cargo test --release --lib --no-default-features --locked
+        run: cargo test --release --lib --no-default-features --features rt-paranoid --locked
 
       - name: Build plugin bundles
         shell: bash
         run: cargo truce build ${{ matrix.formats }} --verbose
+
+      - name: Validate the Audio Unit (auval)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R target/bundles/Velvet73.component ~/Library/Audio/Plug-Ins/Components/
+          codesign -dv --verbose=2 ~/Library/Audio/Plug-Ins/Components/Velvet73.component 2>&1 || true
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aumu Vlv7 JdSn
+
+      - name: Render and time a chord
+        shell: bash
+        run: |
+          cargo build --release --locked --no-default-features --bin velvet73-render
+          for p in "factory/Stage/Factory.preset" "factory/Suitcase/Slow Pan.preset" "factory/Leslie/Chorale.preset" "factory/Studio/DI Console.preset"; do
+            target/release/velvet73-render check.wav "$p" chord 20 48000 0.8
+          done
 
       - name: Build standalone application
         shell: bash
@@ -133,7 +151,7 @@ jobs:
 
           cp README.md LICENSE "$stage/"
           mkdir -p "$stage/docs"
-          cp docs/CIRCUIT.md docs/screenshot.png "$stage/docs/"
+          cp docs/CIRCUIT.md docs/MEASUREMENTS.md docs/screenshot.png docs/screenshot-suitcase.png docs/screenshot-leslie.png "$stage/docs/"
           if [ "${RUNNER_OS}" = "macOS" ]; then
             cp install.sh uninstall.sh "$stage/"
             chmod +x "$stage/install.sh" "$stage/uninstall.sh"

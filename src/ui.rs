@@ -504,7 +504,7 @@ fn header(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame, infos: &[ParamInfo]) {
         pt.line_segment([f.p(0.0, 52.0), f.p(WINDOW_W as f32, 52.0)], Stroke::new(f.len(1.0), Color32::from_rgb(40, 40, 43)));
         pt.text(f.p(20.0, 26.0), Align2::LEFT_CENTER, "VELVET", FontId::proportional(20.0 * f.s), TEXT);
         pt.text(f.p(102.0, 26.0), Align2::LEFT_CENTER, "73", FontId::proportional(20.0 * f.s), AMBER);
-        pt.text(f.p(138.0, 20.0), Align2::LEFT_CENTER, "Mark I Stage 73 · Twin Reverb · Leslie", f.font(9.5), TEXT_DIM);
+        pt.text(f.p(138.0, 20.0), Align2::LEFT_CENTER, "Mark I Stage 73 & Suitcase · Twin Reverb · Leslie", f.font(9.5), TEXT_DIM);
         pt.text(f.p(138.0, 33.0), Align2::LEFT_CENTER, "Jardim Sonoro", f.font(9.0), mix(TEXT_DIM, BG, 0.3));
     }
     // Presets.
@@ -607,7 +607,9 @@ fn piano_panel(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame) {
 
 fn stage_panel(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame) {
     let (x, y, w, h) = (480.0, 194.0, 236.0, 372.0);
-    panel(ui.painter(), f, x, y, w, h, "Stage", "nameboard", TEAL);
+    // The Suitcase takes the harp before the nameboard's pots.
+    let bypassed = enum_index(ctx, P::Amp, AMPS.len()) == SUITCASE;
+    panel(ui.painter(), f, x, y, w, h, "Stage", if bypassed { "bypassed" } else { "nameboard" }, TEAL);
     let a = TEAL;
     knob(ui, ctx, f, P::StageVolume, "Volume", x + 64.0, y + 104.0, 34.0, a);
     knob(ui, ctx, f, P::BassBoost, "Bass Boost", x + 172.0, y + 104.0, 34.0, a);
@@ -617,13 +619,20 @@ fn stage_panel(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame) {
     segmented(ui, ctx, f, P::Board, &["Original", "Modded", "Direct"], x + 14.0, y + 324.0, 208.0, 24.0, a);
 }
 
+const AMPS: [&str; 5] = ["Twin", "Line", "DI", "Leslie", "Suitcase"];
+const LESLIE: usize = 3;
+const SUITCASE: usize = 4;
+
 fn twin_panel(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame) {
     let (x, y, w, h) = (728.0, 194.0, 436.0, 372.0);
     let a = BLUE;
-    let leslie = enum_index(ctx, P::Amp, 4) == 3;
-    if leslie {
+    let amp = enum_index(ctx, P::Amp, AMPS.len());
+    if amp == LESLIE {
         panel(ui.painter(), f, x, y, w, h, "Leslie 147", "rotary speaker", a);
         leslie_controls(ui, ctx, f, x, y);
+    } else if amp == SUITCASE {
+        panel(ui.painter(), f, x, y, w, h, "Suitcase", "stereo vibrato", a);
+        suitcase_controls(ui, ctx, f, x, y);
     } else {
         panel(ui.painter(), f, x, y, w, h, "Twin Reverb", "vibrato channel", a);
         let r = 24.0;
@@ -642,12 +651,47 @@ fn twin_panel(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame) {
         knob(ui, ctx, f, P::Output, "Output", x + 56.0 + 4.0 * step, row2, r, a);
     }
     groove(ui.painter(), f.p(x + 14.0, y + 304.0), f.p(x + w - 14.0, y + 304.0));
-    segmented(ui, ctx, f, P::Amp, &["Twin", "Line", "DI", "Leslie"], x + 16.0, y + 324.0, 272.0, 24.0, a);
-    if leslie {
-        ui.painter().text(f.p(x + w - 18.0, y + 336.0), Align2::RIGHT_CENTER, "CC1 wheel: slow / fast", f.font(9.0), INK_DIM);
-    } else {
-        toggle(ui, ctx, f, P::Bright, "Bright", x + 304.0, y + 324.0, 114.0, a);
+    segmented(ui, ctx, f, P::Amp, &AMPS, x + 16.0, y + 324.0, 296.0, 24.0, a);
+    if amp == LESLIE {
+        ui.painter().text(f.p(x + w - 18.0, y + 336.0), Align2::RIGHT_CENTER, "CC1: slow / fast", f.font(9.0), INK_DIM);
+    } else if amp != SUITCASE {
+        toggle(ui, ctx, f, P::Bright, "Bright", x + 322.0, y + 324.0, 98.0, a);
     }
+}
+
+/// The Suitcase: preamp, vibrato, and the two lamps taking turns.
+fn suitcase_controls(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame, x: f32, y: f32) {
+    let a = BLUE;
+    let r = 24.0;
+    let step = 81.0;
+    let row1 = y + 104.0;
+    knob(ui, ctx, f, P::AmpVolume, "Volume", x + 56.0, row1, r, a);
+    knob(ui, ctx, f, P::Bass, "Bass", x + 56.0 + step, row1, r, a);
+    knob(ui, ctx, f, P::Treble, "Treble", x + 56.0 + 2.0 * step, row1, r, a);
+    knob(ui, ctx, f, P::Speed, "Speed", x + 56.0 + 3.0 * step, row1, r, a);
+    knob(ui, ctx, f, P::Intensity, "Intensity", x + 56.0 + 4.0 * step, row1, r, a);
+    let row2 = y + 236.0;
+    let well = f.r(x + 20.0, row2 - 40.0, 152.0, 84.0);
+    {
+        let pt = ui.painter();
+        pt.rect_filled(well, CornerRadius::same((3.0 * f.s) as u8), WELL);
+        pt.rect_stroke(well, CornerRadius::same((3.0 * f.s) as u8), Stroke::new(f.len(1.0), Color32::from_rgba_unmultiplied(0, 0, 0, 140)), StrokeKind::Outside);
+        for (side, label) in ["LEFT", "RIGHT"].iter().enumerate() {
+            let lit = load_f32(&ctx.params().ui.lamp[side]).clamp(0.0, 1.0);
+            let c = f.p(x + 58.0 + 76.0 * side as f32, row2 - 6.0);
+            // A #19 bulb behind frosted glass.
+            for k in (1..=5).rev() {
+                let glow = lit * 0.16 * (1.0 - k as f32 / 6.0);
+                pt.circle_filled(c, f.len(11.0 + 4.0 * k as f32), mix(WELL, AMBER, glow));
+            }
+            pt.circle_filled(c, f.len(10.0), mix(Color32::from_rgb(58, 52, 46), Color32::from_rgb(255, 214, 150), lit));
+            pt.circle_stroke(c, f.len(10.0), Stroke::new(f.len(1.0), TRACK));
+            pt.text(f.p(x + 58.0 + 76.0 * side as f32, row2 + 32.0), Align2::CENTER_CENTER, label, f.font(8.5), TEXT_DIM);
+        }
+    }
+    knob(ui, ctx, f, P::Mic, "Mic", x + 56.0 + 2.0 * step, row2, r, a);
+    knob(ui, ctx, f, P::Noise, "Noise", x + 56.0 + 3.0 * step, row2, r, a);
+    knob(ui, ctx, f, P::Output, "Output", x + 56.0 + 4.0 * step, row2, r, a);
 }
 
 /// The Leslie: drive, balance, microphones, the rotor switch, and the two
@@ -717,7 +761,7 @@ fn browser(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame, infos: &[ParamInfo]) {
     }
     let lib = presets::library();
     let cur = current_preset(ctx, infos);
-    let area = f.r(300.0, 56.0, 580.0, 260.0);
+    let area = f.r(230.0, 56.0, 720.0, 260.0);
     let veil = ui.interact(f.r(0.0, 0.0, WINDOW_W as f32, WINDOW_H as f32), ui.id().with("veil"), Sense::click());
     let mut close = veil.clicked();
     {
@@ -731,11 +775,11 @@ fn browser(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame, infos: &[ParamInfo]) {
             cats.push(&p.category);
         }
     }
-    let colw = 560.0 / cats.len().max(1) as f32;
-    let tints = [AMBER, BLUE, TEAL, RED, TEXT_DIM];
+    let colw = 700.0 / cats.len().max(1) as f32;
+    let tints = [AMBER, BLUE, TEAL, mix(AMBER, RED, 0.5), RED, TEXT_DIM];
     let mut tip = "";
     for (c, cat) in cats.iter().enumerate() {
-        let x = 312.0 + c as f32 * colw;
+        let x = 242.0 + c as f32 * colw;
         ui.painter().text(f.p(x + 6.0, 76.0), Align2::LEFT_CENTER, cat.to_uppercase(), f.font(9.5), tints[c % tints.len()]);
         for (row, (i, p)) in lib.iter().enumerate().filter(|(_, p)| p.category == *cat).enumerate() {
             let r = f.r(x, 90.0 + row as f32 * 26.0, colw - 8.0, 24.0);
@@ -755,7 +799,7 @@ fn browser(ui: &mut egui::Ui, ctx: &Ctx, f: &Frame, infos: &[ParamInfo]) {
             }
         }
     }
-    ui.painter().text(f.p(314.0, 302.0), Align2::LEFT_CENTER, tip, f.font(9.5), TEXT_DIM);
+    ui.painter().text(f.p(250.0, 302.0), Align2::LEFT_CENTER, tip, f.font(9.5), TEXT_DIM);
     if close {
         ui.ctx().data_mut(|d| d.insert_temp(browser_id(), false));
     }
