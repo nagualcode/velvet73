@@ -247,7 +247,7 @@ Queixa do usuário: "ele ainda falha, é sintético demais". Em vez de calibrar 
 
 **Testes novos:** o latido de D4 passa pelos pontos medidos; o abafador leva o tempo que leva; o Suitcase alterna os lados; o tamanho do bloco do host não muda o som (diferença < −80 dB); o alarme de alocação está ligado e toca (`--features rt-paranoid`; antes o teste passava sem medir nada).
 
-**CPU** (acorde de 5 notas, mesma máquina virtual Linux, × tempo real): Twin 4,9 → 18,5; Leslie 5,2 → 20,2; DI 6,2 → 48; Suitcase 32.
+**CPU** (acorde de 5 notas, mesma máquina virtual Linux, × tempo real): Twin 4,9 → 21; Leslie 5,2 → 21; DI 6,2 → 57; Suitcase 36.
 
 **O grave, pela régua da §12** (vel. 100, saída direta): bandas laterais a −45 dB depois do ataque (v0.4: −32 a −40; Nord: ~−39); C2 / G2 / C3 a −2,8 / −2,7 / −2,0 dB do C4. O E1 rosna mais que na v0.4 (H2 e H3 a +2 dB; o Nord fica em −9 e −5, o Stage de 1977 passa de +5 no toque mais forte). Se for demais, é uma linha: `REACH` em `keys.rs`.
 

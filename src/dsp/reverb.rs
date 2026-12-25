@@ -63,20 +63,16 @@ impl Spring {
             every: (0.11 * fs) as u32,
         }
     }
+    /// What goes into the cascade: the input and the last echo.
     #[inline]
-    fn run(&mut self, x: f32) -> f32 {
-        let mut s = x + self.fb * self.damp.run(self.last);
-        let a = self.a;
-        let k = self.k;
-        let pos = self.pos;
-        for i in 0..N_AP {
-            let cell = &mut self.ap[i * k + pos];
-            let wk = *cell;
-            let w = s - a * wk;
-            *cell = w;
-            s = a * w + wk;
-        }
-        self.pos = if pos + 1 == k { 0 } else { pos + 1 };
+    fn feed(&mut self, x: f32) -> f32 {
+        x + self.fb * self.damp.run(self.last)
+    }
+
+    /// What comes out of it, into the line; returns the echo due now.
+    #[inline]
+    fn turn(&mut self, s: f32) -> f32 {
+        self.pos = if self.pos + 1 == self.k { 0 } else { self.pos + 1 };
         // The oldest sample but for the slack (0..2 samples, a slow wander).
         self.count += 1;
         if self.count >= self.every {
@@ -94,6 +90,7 @@ impl Spring {
         self.last = out;
         out
     }
+
     fn clear(&mut self) {
         self.ap.fill(0.0);
         self.delay.fill(0.0);
@@ -156,7 +153,20 @@ impl Tank {
         let s = self.send_hp.run(x) * (1.0 / 30.0);
         let s = s / (1.0 + s.abs()).sqrt();
         let s = self.xfmr_hp.run(s);
-        let y = 0.55 * self.springs[0].run(s) + 0.45 * self.springs[1].run(-s);
+        // The two cascades side by side: each is one long dependency, and the
+        // processor can follow both at once.
+        let [p, q] = &mut self.springs;
+        let (mut u, mut v) = (p.feed(s), q.feed(-s));
+        let (cells_p, cells_q) = (p.ap[p.pos..].iter_mut().step_by(p.k), q.ap[q.pos..].iter_mut().step_by(q.k));
+        for (c, d) in cells_p.zip(cells_q) {
+            let (wk, zk) = (*c, *d);
+            let (w, z) = (u - p.a * wk, v - q.a * zk);
+            *c = w;
+            *d = z;
+            u = p.a * w + wk;
+            v = q.a * z + zk;
+        }
+        let y = 0.55 * p.turn(u) + 0.45 * q.turn(v);
         let y = self.ret_lp.run(self.ret_hp.run(y));
         self.energy = 0.999 * self.energy + 0.001 * y.abs();
         y * 30.0

@@ -127,7 +127,8 @@ pub struct Engine {
     over_r: Vec<f32>,
     line_r: Vec<f32>,
     sustain: bool,
-    hum_phase: f64,
+    /// The mains, as a phasor.
+    hum: (f64, f64),
     asleep: bool,
     quiet: usize,
     pub levels: [f32; KEYS],
@@ -178,7 +179,7 @@ impl Engine {
             over_r: vec![0.0; MAX_CHUNK * 2],
             line_r: vec![0.0; MAX_CHUNK],
             sustain: false,
-            hum_phase: 0.0,
+            hum: (1.0, 0.0),
             asleep: false,
             quiet: 0,
             levels: [0.0; KEYS],
@@ -423,21 +424,26 @@ impl Engine {
             }
         }
         self.halo.process(harp);
+        // The phasor drifts by rounding alone; once a block is plenty.
+        let m = 1.0 / (self.hum.0 * self.hum.0 + self.hum.1 * self.hum.1).sqrt();
+        self.hum = (self.hum.0 * m, self.hum.1 * m);
         // Mains hum induced in the harp: the alternating group polarity
-        // cancels most of it; what remains is a few tens of µV.
+        // cancels most of it; what remains is a few tens of µV of 60, 180
+        // and 300 Hz, all from one turning phasor.
         let hum = 4e-5 * c.noise;
-        let dph = 60.0 / self.fs;
+        let (hs, hc) = (std::f64::consts::TAU * 60.0 / self.fs).sin_cos();
         // Keeps the presets as loud as they were before v0.5.
         let gain = 0.65 * 10f32.powf(c.output_db / 20.0);
         for i in 0..ni {
             let mut e = self.harp[i];
             if hum > 0.0 {
-                self.hum_phase += dph;
-                if self.hum_phase >= 1.0 {
-                    self.hum_phase -= 1.0;
-                }
-                let p = std::f64::consts::TAU * self.hum_phase;
-                e += hum * (p.sin() + 0.4 * (3.0 * p).sin() + 0.15 * (5.0 * p).sin()) as f32;
+                let (x, y) = self.hum;
+                let (x, s) = (x * hc - y * hs, x * hs + y * hc);
+                self.hum = (x, s);
+                let s2 = s * s;
+                // sin 3φ and sin 5φ from sin φ.
+                let (third, fifth) = (s * (3.0 - 4.0 * s2), s * (5.0 + s2 * (16.0 * s2 - 20.0)));
+                e += hum * (s + 0.4 * third + 0.15 * fifth) as f32;
             }
             let jack = self.nameboard.run(e);
             self.over[i] = match c.amp {

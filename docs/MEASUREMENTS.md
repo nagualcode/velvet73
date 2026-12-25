@@ -69,7 +69,7 @@ Distância ponderada (dB) entre a gravação e o melhor toque do modelo: nível 
 
 | Comparação | v0.4.2 | v0.5 | Dois pianos reais entre si |
 |---|---|---|---|
-| Contra o JR (15 notas, 65 gravações), piano de onde saíram as constantes do golpe e do captador | 7,4 | **4,6** | |
+| Contra o JR (15 notas, 65 gravações), piano de onde saíram as constantes do golpe e do captador | 7,4 | **4,5** | |
 | Contra o RWC (15 notas, 75 gravações), de onde saíram só perdas, batida, abafador e nível | 8,5 | **6,4** | 6,8 |
 
 A segunda linha é a que interessa: a v0.5 está tão perto do RWC quanto o JR está. Ajustando as constantes tecla por tecla ao JR, a distância cai para 1,8–3,6 dB: a estrutura do modelo comporta um piano específico, e o que separa a tendência geral dele é a voz de cada tecla.

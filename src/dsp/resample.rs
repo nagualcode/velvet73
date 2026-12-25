@@ -72,11 +72,18 @@ impl Half {
         self.push(a);
         self.push(b);
         let w = &self.buf[self.pos..self.pos + self.len];
-        let mut acc = self.center * w[self.mid];
-        for &(i, h) in &self.taps {
-            acc += h * w[i];
+        // Four partial sums: one long one would wait for every addition.
+        let mut acc = [self.center * w[self.mid], 0.0, 0.0, 0.0];
+        let mut quads = self.taps.chunks_exact(4);
+        for q in &mut quads {
+            for (a, &(i, h)) in acc.iter_mut().zip(q) {
+                *a += h * w[i];
+            }
         }
-        acc
+        for &(i, h) in quads.remainder() {
+            acc[0] += h * w[i];
+        }
+        (acc[0] + acc[1]) + (acc[2] + acc[3])
     }
 
     pub fn reset(&mut self) {
